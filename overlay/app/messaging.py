@@ -49,6 +49,7 @@ class MessagingService:
         self._dest_cache: dict[bytes, Contact] = {}
         self.keepalive: set[bytes] = set()          # получатели, туннель к которым перестраивается сразу
         self.inbox: list[dict] = []
+        self.last_sent: dict | None = None  # один APP_MESSAGE для локальной проверки повтора
         self.recoveries: list[dict] = []
         self._tasks: set[asyncio.Task] = set()
         self.history_path = os.path.join(self.cfg.NODE_STATE_DIR, "messages.jsonl")
@@ -213,6 +214,8 @@ class MessagingService:
                                                         self.cfg.MESSAGE_ACK_TIMEOUT_MS / 1000)
                 if ack["message_id"] != message_id:
                     raise RpcError("protocol", "APP_ACK for another message")
+                if ack["status"] in ("delivered", "duplicate"):
+                    self.last_sent = body.copy()
                 result.update(status=ack["status"], rtt_ms=round((time.perf_counter() - t_req) * 1000, 3),
                               tunnel_id=session.tunnel.tunnel_id.hex(), route=session.tunnel.route(self.local),
                               session=session.session_id.hex()[:8], error=None)
@@ -235,6 +238,20 @@ class MessagingService:
                        "rtt_ms": result.get("rtt_ms"), "first_message": result["first_message"],
                        "tunnel_id": result.get("tunnel_id"), "route": route})
         return result
+
+    async def repeat_last(self) -> dict:
+        """Повтор того же APP_MESSAGE через текущий канал, с новым request_id и TLS-записью."""
+        body = self.last_sent
+        if body is None:
+            raise ValueError("no acknowledged message yet")
+        session, _ = await self.ensure_session(body["recipient_node_id"])
+        _, ack = await session.conn.request(MsgType.APP_MESSAGE, body,
+                                             self.cfg.MESSAGE_ACK_TIMEOUT_MS / 1000)
+        if ack["message_id"] != body["message_id"]:
+            raise RpcError("protocol", "APP_ACK for another message")
+        return {"message_id": body["message_id"].hex(), "status": ack["status"],
+                "session": session.session_id.hex()[:8], "route": session.tunnel.route(self.local),
+                "tunnel_id": session.tunnel.tunnel_id.hex()}
 
     # ================================================================== приём
     def accept_tunnel(self, end) -> None:

@@ -42,7 +42,9 @@ class ControlServer:
             "build_tunnel": self.c_build_tunnel, "close_tunnel": self.c_close_tunnel, "inbox": self.c_inbox,
             "history": self.c_history, "freeze": self.c_freeze, "refresh": self.c_refresh, "join": self.c_join,
             "save": self.c_save, "shutdown": self.c_shutdown, "ping": self.c_ping,
-            "echo_burst": self.c_echo_burst,
+            "echo_burst": self.c_echo_burst, "repeat": self.c_repeat, "find_key": self.c_find_key,
+            "echo_size": self.c_echo_size, "send_size": self.c_send_size,
+            "local_record": self.c_local_record,
         }
 
     async def start(self) -> None:
@@ -106,6 +108,27 @@ class ControlServer:
 
     async def c_publish(self):
         return (await self.node.publish_self()).to_dict()
+
+    async def c_find_key(self, key: str):
+        return (await self.node.get_record(_id(key), "control")).to_dict()
+
+    async def c_local_record(self, key: str):
+        record = self.node.local_record(_id(key))
+        return describe(record) if record is not None else None
+
+    async def c_repeat(self):
+        return await self.node.messaging.repeat_last()
+
+    async def c_send_size(self, to: str, size: int):
+        if not 1 <= size <= 1000000:
+            raise ValueError("size 1..1000000")
+        return await self.node.messaging.send(_id(to), "X"*size)
+
+    async def c_echo_size(self, host: str, port: int, size: int):
+        if host != "127.0.0.1" or not 1 <= size <= 65000:
+            raise ValueError("loopback only, ECHO data 1..65000")
+        data = bytes(size)
+        return await self.node.rpc.echo(host, int(port), data) == data
 
     async def c_storage(self):
         return self.node.store.export()

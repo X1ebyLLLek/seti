@@ -90,6 +90,28 @@ def test_app_replay_in_session_is_deduplicated(base):
     assert inbox == ["pay 100"]                                # прикладное действие выполнено один раз
 
 
+def test_repeat_last_keeps_identity_and_suppresses_duplicate(base):
+    async def go():
+        nodes = await start_nodes(base, 8, mode="tls")
+        try:
+            src, dst = nodes[1], nodes[6]
+            with pytest.raises(ValueError, match="no acknowledged"):
+                await src.messaging.repeat_last()
+            sent = await src.send_message(dst.identity.node_id, "повтор")
+            repeat = await src.messaging.repeat_last()
+            assert sent["status"] == "delivered"
+            assert repeat["status"] == "duplicate"
+            assert sent["message_id"] == repeat["message_id"]
+            assert len(dst.messaging.inbox) == 1
+            again = await src.send_message(dst.identity.node_id, "повтор")
+            assert again["message_id"] != sent["message_id"]
+            assert len(dst.messaging.inbox) == 2
+        finally:
+            await stop_nodes(nodes)
+
+    run(go(), timeout=120)
+
+
 def test_path_validation_and_loops(base):
     async def go():
         nodes = await start_nodes(base, 6, mode="tls")

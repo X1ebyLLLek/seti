@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
@@ -105,20 +106,23 @@ def title(r: Report):
                  "Институт информационных технологий и радиоэлектроники",
                  "Кафедра информатики и защиты информации"):
         r.para(line, align=c, indent=False)
-    for _ in range(4):
+    for _ in range(2):
         r.para("", indent=False)
     r.para("ПОЯСНИТЕЛЬНАЯ ЗАПИСКА", align=c, indent=False, bold=True, size=16)
     r.para("к курсовой работе", align=c, indent=False)
+    r.para("по дисциплине «Сети и системы передачи информации»", align=c, indent=False)
     r.para("на тему", align=c, indent=False)
     r.para("«Защищённая оверлейная сеть передачи данных на основе пиринговых протоколов»", align=c,
            indent=False, bold=True)
-    for _ in range(4):
+    r.para("ВЛГУ.100504._______.5.00 ПЗ", align=c, indent=False)
+    for _ in range(2):
         r.para("", indent=False)
     right = WD_ALIGN_PARAGRAPH.RIGHT
     r.para("Выполнил: студент группы ИСБ-123", align=right, indent=False)
-    r.para("Вихарев Д.А.", align=right, indent=False)
+    r.para("Вихарев Данила Александрович", align=right, indent=False)
     r.para("", indent=False)
-    r.para("Принял: ______________________", align=right, indent=False)
+    r.para("Руководитель работы", align=right, indent=False)
+    r.para("к. т. н., доцент Матвеева А. П.", align=right, indent=False)
     for _ in range(3):
         r.para("", indent=False)
     r.para("Владимир 2026", align=c, indent=False)
@@ -466,9 +470,9 @@ def implementation(r: Report):
     total, failed, per = junit()
     r.h1("3 Реализация и испытания")
     r.h2("3.1 Программная реализация")
-    r.para("Узел реализован на Python 3.10 (пакет overlay, около 5 тыс. строк). Используются библиотеки "
-           "cryptography (Ed25519, X.509), msgpack, стандартный модуль ssl (TLS 1.3); Kademlia, "
-           "кадрирование, lookup, хранение и туннели написаны самостоятельно. Интерфейс пользователя — "
+    r.para("Узел написан на Python 3.10. В пакете overlay реализованы кадрирование, маршрутизация "
+           "Kademlia, поиск и хранение записей, а также туннели. Для Ed25519 и X.509 используется "
+           "библиотека cryptography, для сериализации — msgpack, для TLS 1.3 — модуль ssl. Интерфейс пользователя — "
            "консоль `python -m overlay run | shell | ctl`; управляющий порт слушает только 127.0.0.1 и "
            "требует токен из каталога состояния узла. Все параметры (NODE_ID_BITS, K_BUCKET_SIZE, ALPHA, "
            "REPLICATION_FACTOR, TTL, интервалы, тайм-ауты, число хопов, пороги деградации, ограничения "
@@ -836,6 +840,13 @@ def sources(r: Report):
 
 def appendix(r: Report):
     r.h1("ПРИЛОЖЕНИЕ А. Воспроизведение результатов", numbered=False)
+    tag = "defense-v1"
+    revision = subprocess.run(["git", "rev-parse", "--verify", tag + "^{commit}"], cwd=ROOT,
+                              text=True, capture_output=True)
+    sha = revision.stdout.strip() if revision.returncode == 0 else "git rev-parse " + tag
+    r.para(f"**Стенд для защиты.** Тег {tag}. Коммит стенда приведён ниже. Архивные измерения "
+           "в главах 3 и 4 относятся к версиям, указанным в файлах результатов.")
+    r.code(sha + "\npython scripts/defend.py --windows")
     r.para("Все команды выполняются из корня репозитория; каждая создаёт новый каталог результатов и не "
            "изменяет исходный код и конфигурации.")
     r.code("""python -m pip install -r requirements.txt
@@ -867,9 +878,19 @@ python scripts/stand.py down""")
     r.code("\n".join(lines))
 
 
+def declaration(r: Report):
+    with open(os.path.join(ROOT, "AI-DECLARATION.md"), encoding="utf-8") as file:
+        heading, *blocks = file.read().strip().split("\n\n")
+    r.h1(heading.lstrip("# ").upper(), numbered=False)
+    for block in blocks:
+        p = r.para(block, size=13, indent=False, space_after=6)
+        p.paragraph_format.line_spacing = 1.15
+
+
 SECTIONS = {"intro": intro, "analysis": analysis, "design": design, "implementation": implementation,
-            "experiment": experiment, "conclusion": conclusion, "sources": sources, "appendix": appendix}
-PREVIEW = {**SECTIONS, "results": experiment_results, "figures": experiment_figures,
+            "experiment": experiment, "conclusion": conclusion, "sources": sources, "appendix": appendix,
+            "declaration": declaration}
+PREVIEW = {**SECTIONS, "title": title, "results": experiment_results, "figures": experiment_figures,
            "discussion": experiment_discussion}
 
 
@@ -884,8 +905,9 @@ def main() -> int:
     r.toc()
     for fn in SECTIONS.values():
         fn(r)
-    r.save(OUT)
-    print(f"{OUT}: таблиц {r.tables}, рисунков {r.figures}, источников {len(SOURCES)}")
+    out = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "--output" else OUT
+    r.save(out)
+    print(f"{out}: таблиц {r.tables}, рисунков {r.figures}, источников {len(SOURCES)}")
     return 0
 
 
