@@ -76,7 +76,7 @@ section{display:flex;flex-direction:column;position:relative;width:1280px;height
 </section>
 <section>
 <h1>Кто видит текст и что меняет повтор</h1>
-<figure>Узел №2 &nbsp; — &nbsp; <b>посредник 1 &nbsp; — &nbsp; посредник 2</b> &nbsp; — &nbsp; адресат</figure>
+<figure style="font-size:33px">Узел №2 &nbsp; — &nbsp; <b>посредник 1 &nbsp; — &nbsp; посредник 2</b> &nbsp; — &nbsp; адресат</figure>
 <div class="cols"><article><h2>Два уровня TLS</h2><p>Соседи защищают каждый участок. Посредник снимает этот слой и пересылает данные сквозной сессии.</p>Он видит соседей, оставшийся путь при сборке, время и объём передачи.</article>
 <article><h2>Один message_id</h2><p>При первом получении адресат сохраняет сообщение и отвечает <b>delivered</b>.</p>Уже встречалась пара «отправитель, message_id»? Ответ <b>duplicate</b>, второй записи нет.</article></div>
 <footer><b>Почему так, а не иначе</b>При защите только соседних соединений посредник смог бы прочитать текст.</footer>
