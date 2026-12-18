@@ -4,7 +4,7 @@
 
 | Параметр | Значение | Где в коде или данных |
 |---|---|---|
-| Тег, хеш коммита | `defense-v1`, полный SHA показывает команда `1` и экран 1 при запуске | `git rev-parse defense-v1^{commit}`, scripts/defend.py, version |
+| Тег, хеш коммита | `defense-v1`, `67160211186bd2320251f1249912e400fce3a69c` | `git rev-parse defense-v1^{commit}`, scripts/defend.py, version |
 | Конфигурация | 15 процессов, star, k=3, ALPHA=3, R=3, минимум 2 ACK, два ретранслятора | overlay/config.py, scripts/defend.py, Lab.config, runs/live-*/configs |
 | Язык и библиотеки | Python 3.10, asyncio, TCP, ssl, cryptography, msgpack | requirements.txt, overlay/transport/transport.py |
 | Сериализация | MessagePack, бинарный заголовок 24 байта, payload до 65 536 байт, текст до 16 384 байт UTF-8 | overlay/protocol/codec.py, pack и overlay/protocol/frame.py, encode_frame |

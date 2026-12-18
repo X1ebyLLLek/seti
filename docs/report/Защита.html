@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вихарев Д. А. — Защищённая оверлейная сеть</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081926;color:#12263a;font:24px/1.26 Arial,sans-serif}
+main{width:1280px;height:720px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--zoom,1));background:#f8faf9;overflow:hidden}
+section{display:none;position:absolute;inset:0;padding:77px 67px 92px}section.active{display:flex;flex-direction:column}
+header,footer{position:absolute;left:67px;right:67px;display:flex;align-items:center;gap:26px}
+header{top:29px;font-size:19px;color:#496479;z-index:3}header span{flex:1}
+footer{bottom:29px;border-top:1px solid #9db6bf;padding-top:16px;font-size:21px}
+footer b{white-space:nowrap}h1{font-size:47px;letter-spacing:-1.3px;line-height:1.08;margin:0 0 15px}
+p{margin:0 0 15px}b,strong,dt{color:#006e66}em{color:#aa430d;font-style:normal}
+table{width:100%;border-collapse:collapse;font-size:22px;text-align:left;margin:auto 0}
+th,td{border-bottom:1px solid #bdcdd2;padding:11px 9px 11px 0}
+th{font-size:19px;color:#496479}td:first-child{font-weight:bold}td:last-child{font-size:20px}
+dl{display:grid;grid-template-columns:288px 1fr;align-items:baseline;row-gap:30px;margin:auto 0;font-size:27px}
+dt{font-weight:bold}dd{margin:0}small{font-size:19px;color:#496479}
+figure{margin:auto 0;font-size:38px;line-height:1.45;font-weight:bold}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:72px;margin:auto 0}
+h2{font-size:30px;margin:0 0 18px;color:#006e66}article{font-size:25px;line-height:1.37}
+.dark{color:white;background:#12263a}.dark b,.dark strong,.dark dt,.dark h2{color:#74dfcc}.dark em{color:#ffb978}
+.dark small,main:has(.active.dark) header{color:#c4d7e5}.dark footer{border-color:#526c82}
+#time{font-variant-numeric:tabular-nums;cursor:pointer}#time.late{color:#e76227}
+#ai{font-size:20.5px;line-height:1.23}#ai p{margin:0 0 9px}#ai h1{font-size:41px;margin-bottom:19px}
+#ai footer{font-size:20px}.evidence{display:grid;grid-template-columns:440px auto;gap:38px;align-items:center;margin:auto 0}
+.big{font-size:100px;letter-spacing:-5px;font-weight:bold}#hash{font-size:17px}
+@media print{@page{size:1280px 720px;margin:0}body,main{background:white}main{transform:none;position:static;height:auto;overflow:visible}
+section{display:flex;flex-direction:column;position:relative;width:1280px;height:720px;break-after:page;print-color-adjust:exact}header{display:none}}
+</style>
+<main>
+<header><span>ВлГУ &nbsp; / &nbsp; ИСБ-123 &nbsp; / &nbsp; Вихарев Данила Александрович</span><output id="time" title="Пробел запускает или останавливает таймер, R сбрасывает">00:00</output><strong id="num"></strong></header>
+<section class="active">
+<h1>Защищённая оверлейная P2P-сеть</h1>
+<p>Задача сети — доставить текст при отказе посредника и скрыть его от ретрансляторов.</p>
+<table>
+<tr><th>Параметр</th><th>Значение</th><th>Где в коде или данных</th></tr>
+<tr><td>Тег и коммит</td><td>defense-v1<br><span id="hash">67160211186bd2320251f1249912e400fce3a69c</span></td><td>git rev-parse HEAD</td></tr>
+<tr><td>Упрощённый уровень</td><td>N = 15, k = 3, ALPHA = 3, R = 3</td><td>overlay/config.py, scripts/defend.py</td></tr>
+<tr><td>Язык и стек</td><td>Python, asyncio, TCP, ssl, cryptography</td><td>requirements.txt, overlay/transport</td></tr>
+<tr><td>Сериализация</td><td>MessagePack, заголовок 24 байта</td><td>overlay/protocol/codec.py, frame.py</td></tr>
+<tr><td>Защита канала</td><td>Взаимная проверка в TLS 1.3</td><td>security/tls.py, secure_client</td></tr>
+<tr><td>Передача копии</td><td>Даже при полном bucket</td><td>node/node.py, _hand_off_records</td></tr>
+</table>
+<small>Остальные параметры и точки входа в код перечислены в PASSPORT.md</small>
+<footer><b>Почему так, а не иначе</b>Один сервер адресов сделал бы поиск зависимым от его доступности.</footer>
+</section>
+<section>
+<h1>Четыре вида связей между узлами</h1>
+<p>Связи на разных уровнях одной сети</p>
+<dl>
+<dt>Физическая сеть</dt><dd>Один компьютер, 15 процессов, разные порты<br><b>TCP через 127.0.0.1</b></dd>
+<dt>Первое знакомство</dt><dd>Начальные связи в схеме star<br><b>№2, №3, …, №15 обращаются к №1</b></dd>
+<dt>Таблица DHT</dt><dd>До трёх контактов в каждом диапазоне XOR<br><b>Команда 2 показывает соседей инициатора</b></dd>
+<dt>Туннель</dt><dd>Инициатор выбирает посредников из своей таблицы<br><b>№2 — первый посредник — второй посредник — адресат</b></dd>
+</dl>
+<footer><b>Почему так, а не иначе</b>Полный список у каждого узла потребовал бы обновлять все списки при изменениях.</footer>
+</section>
+<section>
+<h1>Как найти узел и проверить его адрес</h1>
+<p><b>NodeID</b> = SHA-256(«ed25519» + байт 00 + открытый ключ) &nbsp; &nbsp; <small>Знак «+» означает сцепление байтов</small></p>
+<dl>
+<dt>Поиск узла</dt><dd>Инициатор сортирует контакты по XOR с целью и сам опрашивает до трёх ближайших за раунд.</dd>
+<dt>Остановка</dt><dd>Среди k ближайших доступных кандидатов нет новых. Предельное число раундов равно 32.</dd>
+<dt>STORE</dt><dd>Ключ = SHA-256(«node:» + NodeID). Владелец подписывает адрес и версию. Цель публикации — три копии.</dd>
+<dt>FIND_VALUE</dt><dd>Из копий с верной подписью и действующим сроком узел выбирает наибольший sequence_number.</dd>
+</dl>
+<footer><b>Почему так, а не иначе</b>Единственная копия пропала бы при отказе хранителя. Срок записи 180 с, обновление через 90 с.</footer>
+</section>
+<section class="dark">
+<h1>Как узел проверяет собеседника</h1>
+<figure>Ожидаемый NodeID &nbsp; = &nbsp; ID из HELLO_ACK<br><b>= &nbsp; SHA-256 от ключа в каноническом формате</b></figure>
+<div class="cols"><article><h2>До рукопожатия TLS</h2>Клиент сравнивает ID и проверяет открытый ключ сертификата в функциях secure_client и _check_binding.</article>
+<article><h2>Внутри TLS 1.3</h2>Обе стороны подтверждают владение ключами. Функция _finish сверяет сертификат и хеш начального обмена.</article></div>
+<small>overlay/security/tls.py &nbsp; / &nbsp; Для первого контакта без известного ID остаётся риск подмены seed.</small>
+<footer><b>Почему так, а не иначе</b>Проверка одного IP не подтверждает, кто владеет ключом получателя.</footer>
+</section>
+<section>
+<h1>Кто видит текст и что меняет повтор</h1>
+<figure style="font-size:33px">Узел №2 &nbsp; — &nbsp; <b>посредник 1 &nbsp; — &nbsp; посредник 2</b> &nbsp; — &nbsp; адресат</figure>
+<div class="cols"><article><h2>Два уровня TLS</h2><p>Соседи защищают каждый участок. Посредник снимает этот слой и пересылает данные сквозной сессии.</p>Он видит соседей, оставшийся путь при сборке, время и объём передачи.</article>
+<article><h2>Один message_id</h2><p>При первом получении адресат сохраняет сообщение и отвечает <b>delivered</b>.</p>Уже встречалась пара «отправитель, message_id»? Ответ <b>duplicate</b>, второй записи нет.</article></div>
+<footer><b>Почему так, а не иначе</b>При защите только соседних соединений посредник смог бы прочитать текст.</footer>
+</section>
+<section class="dark">
+<h1>Как сеть переживает отказ посредника</h1>
+<figure>ACTIVE &nbsp; / &nbsp; <em>DEGRADED</em> &nbsp; / &nbsp; DEAD &nbsp; / &nbsp; <b>новый туннель</b></figure>
+<dl>
+<dt>Тихий отказ</dt><dd>При простое узел шлёт зонд через 1 с. Порог ожидания ACK составляет 2 с. Первый пропуск даёт DEGRADED, второй подряд даёт DEAD.</dd>
+<dt>Разрыв TCP</dt><dd>Узел сразу помечает путь как DEAD, если видит обрыв или получает уведомление соседа.</dd>
+<dt>Восстановление</dt><dd>Инициатор исключает известный отказавший узел и строит другой маршрут. Доставку подтверждает APP_ACK.</dd>
+</dl>
+<footer><b>Почему так, а не иначе</b>Прямой обход нарушил бы требование о двух ретрансляторах.</footer>
+</section>
+<section>
+<h1>Результат контрольных поисков</h1>
+<div class="evidence"><article><div class="big"><b>300</b> / 300</div>успешных контрольных поисков<br><br>5 запусков star и 5 запусков ring по 30 поисков на одном ПК</article>
+<article><h2>Границы результата</h2><p>Серия не проверяет задержки интернета и отказ всего компьютера.</p>
+<h2>Ошибка при доставке от №3 к №6</h2><p>Журнал первого опыта показал пропажу адреса. Теперь поиск учитывает местную копию, а хранитель передаёт запись новому близкому узлу.</p>
+<h2>Участие ИИ</h2>ИИ помогал на всех этапах. Код и тесты я также проверял вручную.</article></div>
+<small>Архив 26.10.2026, версия 5ebcc62 &nbsp; / &nbsp; results/experiments-20261026-053315 &nbsp; / &nbsp; scripts/defend.py --results</small>
+<footer><b>Почему так, а не иначе</b>Ожидание следующей публикации оставляло новый узел без записи до 90 секунд.</footer>
+</section>
+<section id="ai"><h1>Декларация использования ИИ</h1>
+<p><b>Инструменты и объём работы.</b> Я использовал Claude и ChatGPT с Codex в чате и в режиме агента с доступом к файлам и командам. С их помощью разбирал ТЗ, искал примеры, писал код и тесты. ИИ участвовал в реализации DHT, TLS, туннелей и обмена сообщениями, в правке кода, подготовке стенда и документов.</p>
+<p><b>Личная проверка.</b> Я читал и проверял код, вручную запускал тесты и проверял сами тесты. Для повторной проверки также использовал ИИ. Модулей, которые я написал целиком без ИИ, не выделяю.</p>
+<p><b>Три ошибки при подготовке стенда</b></p>
+<p><b>1. Размер сообщения.</b> При проверке 65 537 байт в журнале возникла ошибка чтения строки. Сначала агент передавал весь текст через управляющий порт. Теперь команда передаёт длину, а узел сам создаёт текст. Так видны отдельные ограничения приложения и кадра.</p>
+<p><b>2. Несовместимые настройки.</b> После уменьшения k до двух следующие поиски возвращали ошибку протокола. Код проверки показал, что сосед может прислать три контакта. После опыта стенд возвращает исходный лимит.</p>
+<p><b>3. Истечение записи.</b> Общий поиск после истечения версии 6 вернул версию 2. Журнал показал другой источник. Теперь стенд проверяет конкретную копию до и после TTL и отдельно показывает результат сетевого поиска.</p>
+<p><b>Отклонённое предложение.</b> Я отказался переносить шифр 10.03.01 из образца задания. Моя специальность ИСБ соответствует коду 10.05.04. Номер работы оставил для заполнения от руки.</p>
+<p><b>Что ещё разбираю.</b> Отдельно проверяю, как функция _finish сверяет хеш начального обмена внутри TLS. Конкретный фрагмент, который я пока не могу объяснить, не выделил.</p>
+<footer><b>Почему так, а не иначе</b>Ручная проверка нужна и тестам. Ошибочное условие может скрыть дефект.</footer>
+</section>
+</main>
+<script>
+const slides=[...document.querySelectorAll('section')], clock=document.getElementById('time');
+let current=0, started=0, elapsed=0;
+function zoom(){document.documentElement.style.setProperty('--zoom',Math.min(innerWidth/1280, innerHeight/720))}
+function go(i){current=Math.min(7,Math.max(0,i));slides.forEach((s,j)=>s.classList.toggle('active',j===current)); document.getElementById('num').textContent=current===7?'Приложение':(current+1)+' / 7'}
+function toggle(){if(started){elapsed+=Date.now()-started;started=0}else started=Date.now()}
+function tick(){let sec=Math.floor((elapsed+(started?Date.now()-started:0))/1000);
+clock.textContent=[Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':');clock.classList.toggle('late',sec>=300)}
+addEventListener('keydown',e=>{if(e.repeat)return;
+if(/^[1-8]$/.test(e.key))go(Number(e.key)-1);
+if(['ArrowRight','PageDown','Enter'].includes(e.key))go(current+1);
+if(['ArrowLeft','PageUp'].includes(e.key))go(current-1);
+if(e.code==='Space'){e.preventDefault();toggle()}
+if(e.code==='KeyR'){started=0;elapsed=0}
+if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()});
+clock.onclick=toggle;addEventListener('resize',zoom);zoom();go(0);setInterval(tick,200);
+</script></html>
